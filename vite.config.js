@@ -1,14 +1,23 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import path from "path";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@core": path.resolve(__dirname, "src/core"),
+      "@features": path.resolve(__dirname, "src/features"),
+      "@shared": path.resolve(__dirname, "src/shared"),
+      "@styles": path.resolve(__dirname, "src/styles"),
+    },
+  },
   server: {
     port: 5173,
     proxy: {
-      '/api':       { target: 'http://localhost:4000', changeOrigin: true },
-      '/socket.io': { target: 'http://localhost:4000', ws: true }
-    }
-  }
-})
+      "/api": { target: "http://localhost:4000", changeOrigin: true },
+      "/socket.io": { target: "http://localhost:4000", ws: true },
+    },
+  },
+});
