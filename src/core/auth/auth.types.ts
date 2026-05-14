@@ -12,5 +12,6 @@ export interface AuthState {
 }
 
 export interface AuthContextValue extends AuthState {
+    login: (user: Usuario, token: string) => void;
     logout: () => void;
 }
