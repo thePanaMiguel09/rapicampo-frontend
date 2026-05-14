@@ -1,49 +1,42 @@
-import { createContext, useState, useEffect } from 'react'
-import { authService } from '../services/auth.service.js'
+import { createContext, useState, useEffect } from "react";
+import { authService } from "../services/auth.service.js";
+import { jwtDecode } from "jwt-decode";
 
-export const AuthContext = createContext(null)
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user,  setUser]  = useState(null)
-  const [token, setToken] = useState(() => localStorage.getItem('rc_token'))
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem("rc_token"));
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (token) {
-      const saved = localStorage.getItem('rc_user')
-      if (saved) setUser(JSON.parse(saved))
+    const savedToken = localStorage.getItem("rc_token");
+
+    if (savedToken) {
+      try {
+        const decoded = jwtDecode(savedToken);
+
+        const userData = {
+          id: decoded.userId,
+          nombre: decoded.nombre,
+          rol: decoded.rol,
+        };
+
+        localStorage.setItem("rc_user", JSON.stringify(userData));
+        setUser(userData);
+        setToken(savedToken);
+      } catch (error) {
+        console.error("Token inválido:", error);
+        localStorage.removeItem("rc_token");
+        localStorage.removeItem("rc_user");
+      }
     }
-    setLoading(false)
-  }, [])
-
-  // async function login(telefono, password) {
-  //   const data = await authService.login({ telefono, password })
-  //   localStorage.setItem('rc_token', data.token)
-  //   localStorage.setItem('rc_user',  JSON.stringify(data.user))
-  //   setToken(data.token)
-  //   setUser(data.user)
-  //   return data.user
-  // }
-
-  // async function register(payload) {
-  //   const data = await authService.register(payload)
-  //   localStorage.setItem('rc_token', data.token)
-  //   localStorage.setItem('rc_user',  JSON.stringify(data.user))
-  //   setToken(data.token)
-  //   setUser(data.user)
-  //   return data.user
-  // }
-
-  // function logout() {
-  //   localStorage.removeItem('rc_token')
-  //   localStorage.removeItem('rc_user')
-  //   setToken(null)
-  //   setUser(null)
-  // }
+    setLoading(false);
+  }, [token]);
 
   return (
-    <AuthContext.Provider value={{ user, token, loading}}>
+    <AuthContext.Provider value={{ user, token, loading }}>
       {!loading && children}
     </AuthContext.Provider>
-  )
+  );
 }
