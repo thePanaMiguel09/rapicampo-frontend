@@ -7,10 +7,11 @@ import AcceptServicePage from "@features/services/pages/AcceptServicePage";
 export default function AppRouter() {
   return (
     <Routes>
-      <Route path="/" element={<MainLayout />} />
-      <Route index element={<HomePage />} />
-      <Route path="/mis-servicios" element={<PublicServicePage />} />
-      <Route path="/aceptar-servicio" element={<AcceptServicePage />} />
+      <Route element={<MainLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="/mis-servicios" element={<PublicServicePage />} />
+        <Route path="/aceptar-servicio" element={<AcceptServicePage />} />
+      </Route>
     </Routes>
   );
 }
