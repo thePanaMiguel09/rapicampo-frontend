@@ -16,7 +16,12 @@ export function SocketProvider({ children }) {
     })
     socketRef.current.on('connect',    () => setConnected(true))
     socketRef.current.on('disconnect', () => setConnected(false))
-    return () => socketRef.current?.disconnect()
+   return () => {
+    if (socketRef.current) {
+      socketRef.current.disconnect();
+      socketRef.current = null; // Limpiamos la referencia
+    }
+  };
   }, [token])
 
   return (
