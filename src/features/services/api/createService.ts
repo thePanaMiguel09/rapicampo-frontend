@@ -3,7 +3,7 @@ import { ApiResponse } from "@core/api/api.types";
 import { Service } from "../interfaces/service";
 
 
-export const crateService = async (serviceData: Omit<Service, 'id' | 'postedDate' | 'updatedDate'>): Promise<Service> => {
+export const createService = async (serviceData: Omit<Service, 'id' | 'postedDate' | 'updatedDate'>): Promise<Service> => {
     try {
         const { data } = await api.post<ApiResponse<Service>>('/services', serviceData);
 
