@@ -1,4 +1,8 @@
-@import 'tailwindcss';
-@source '../**/*.{js,ts,jsx,tsx}';
+@import "tailwindcss";
+@import "./theme.css";
 
-@import 'tw-animate-css';
+@layer base {
+  body {
+    @apply font-sans bg-rc-bg text-rc-text;
+  }
+}
