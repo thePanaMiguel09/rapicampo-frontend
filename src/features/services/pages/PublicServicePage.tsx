@@ -1,49 +1,19 @@
 import { useAuth } from "@core/auth/useAuth";
-import { useState, useEffect, FormEvent } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { z } from "zod";
 import { useUserServices } from "../hooks/useUserServices";
-import { ServiceState } from "../types/service.types";
 import { Service } from "../interfaces/service";
+import { createService } from "../api/createService";
 
-/* ─── Tipos y Validación con Zod ─── */
-const servicioSchema = z
-  .object({
-    descripcion: z
-      .string()
-      .min(10, "La descripción debe tener al menos 10 caracteres"),
-    origen: z.string().min(5, "La dirección de origen es muy corta"),
-    destino: z.string().min(5, "La dirección de destino es muy corta"),
-    precio: z.string().min(1, "El precio es obligatorio"),
-    tipoPago: z.enum(["DINERO", "TRUEQUE"]),
-  })
-  .superRefine((data, ctx) => {
-    if (
-      data.tipoPago === "TRUEQUE" &&
-      (!data.precio || data.precio.trim() === "")
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["precio"],
-        message: "Los detalles del trueque son obligatorios",
-      });
-    }
-  });
-
-type ServicioForm = z.infer<typeof servicioSchema>;
-
-interface Servicio {
-  id: string;
-  serviceDescription: string;
-  originAddress: string;
-  destinationAddress: string;
-  offeredValue: string;
-  payment: "DINERO" | "TRUEQUE";
-  serviceState: keyof typeof ESTADOS;
+interface CreateServiceForm {
+  descripcion: string;
+  origen: string;
+  destino: string;
+  precio: string;
+  tipoPago: "DINERO" | "TRUEQUE";
 }
 
-/* ─── Componentes de UI Internos ─── */
-const ESTADOS = {
+const ESTADOS: Record<string, { label: string; bg: string; text: string }> = {
   PUBLICADO: { label: "Pendiente", bg: "bg-amber-100", text: "text-amber-700" },
   ACEPTADO: {
     label: "Aceptado",
@@ -59,7 +29,7 @@ const ESTADOS = {
   CANCELADO: { label: "Cancelado", bg: "bg-red-100", text: "text-red-700" },
 };
 
-function EstadoPill({ estado }: { estado: keyof typeof ESTADOS }) {
+function EstadoPill({ estado }: { estado: string }) {
   const config = ESTADOS[estado] || ESTADOS.PUBLICADO;
   return (
     <span
@@ -70,7 +40,6 @@ function EstadoPill({ estado }: { estado: keyof typeof ESTADOS }) {
   );
 }
 
-/* ─── Iconos (SVG) ─── */
 const PinIcon = ({ color = "text-rc-green" }: { color?: string }) => (
   <svg
     className={`w-3 h-3 flex-shrink-0 ${color}`}
@@ -81,7 +50,7 @@ const PinIcon = ({ color = "text-rc-green" }: { color?: string }) => (
   </svg>
 );
 
-const EMPTY_FORM: ServicioForm = {
+const EMPTY_FORM: CreateServiceForm = {
   descripcion: "",
   origen: "",
   destino: "",
@@ -89,35 +58,108 @@ const EMPTY_FORM: ServicioForm = {
   tipoPago: "DINERO",
 };
 
+const EditIcon = () => (
+  <svg
+    className="w-4 h-4"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2.5}
+  >
+    <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+  </svg>
+);
+
+const EyeIcon = () => (
+  <svg
+    className="w-4 h-4"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2.5}
+  >
+    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+  </svg>
+);
+
+const TrashIcon = () => (
+  <svg
+    className="w-4 h-4"
+    fill="none"
+    viewBox="0 0 24 24"
+    stroke="currentColor"
+    strokeWidth={2.5}
+  >
+    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+  </svg>
+);
+
 export default function PublicServicePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { services, loading, error, refetch } = useUserServices(
     user?.id || "",
-    "PUBLICADO",
+    "PUBLICADO"
   );
 
-  // Estados de Modales
   const [modalAgregar, setModalAgregar] = useState(false);
-  const [modalEditar, setModalEditar] = useState<Servicio | null>(null);
   const [modalVer, setModalVer] = useState<Service | null>(null);
-  const [confirmarBorrar, setConfirmarBorrar] = useState<string | null>(null);
-  const [exitoMsg, setExitoMsg] = useState("");
+  const [form, setForm] = useState<CreateServiceForm>(EMPTY_FORM);
+  const [enviando, setEnviando] = useState(false);
+  const [errores, setErrores] = useState<Record<string, string>>({});
 
-  // const abrirEditar = (s: Servicio) => {
-  //   setForm({
-  //     descripcion: s.serviceDescription,
-  //     origen: s.originAddress,
-  //     destino: s.destinationAddress,
-  //     precio: s.offeredValue,
-  //     tipoPago: s.payment,
-  //   });
-  //   setModalEditar(s);
-  // };
+  const validarFormulario = (): boolean => {
+    const nuevosErrores: Record<string, string> = {};
+
+    if (!form.descripcion || form.descripcion.length < 10) {
+      nuevosErrores.descripcion = "Debe tener al menos 10 caracteres";
+    }
+    if (!form.origen || form.origen.length < 5) {
+      nuevosErrores.origen = "Dirección muy corta";
+    }
+    if (!form.destino || form.destino.length < 5) {
+      nuevosErrores.destino = "Dirección muy corta";
+    }
+    if (!form.precio) {
+      nuevosErrores.precio = "El precio es obligatorio";
+    }
+
+    setErrores(nuevosErrores);
+    return Object.keys(nuevosErrores).length === 0;
+  };
+
+  const guardarServicio = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validarFormulario()) return;
+
+    setEnviando(true);
+    try {
+      const nuevoServicio = {
+        serviceDescription: form.descripcion,
+        originAddress: form.origen,
+        destinationAddress: form.destino,
+        offeredValue: form.precio,
+        payment: form.tipoPago,
+      } as Omit<Service, 'id' | 'postedDate' | 'updatedDate' | 'requesterUserId' | 'serviceState' | 'exchangeDetail'>;
+
+      await createService(nuevoServicio as any);
+      setModalAgregar(false);
+      setForm(EMPTY_FORM);
+      setErrores({});
+      await refetch();
+    } catch (err) {
+      setErrores({
+        servidor: err instanceof Error ? err.message : "Error desconocido",
+      });
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-rc-bg p-6 lg:p-10 animate-rc-fade-in">
-      {/* Botón Volver */}
       <button
         onClick={() => navigate("/")}
         className="mb-6 flex items-center gap-2 text-sm font-semibold text-rc-text hover:opacity-70 transition-opacity cursor-pointer"
@@ -127,24 +169,18 @@ export default function PublicServicePage() {
 
       <div className="max-w-5xl mx-auto">
         <div className="bg-rc-navy rounded-3xl overflow-hidden shadow-rc-card">
-          {/* Header de la Tabla */}
           <div className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <h2 className="text-xl font-bold text-white">
               Mis Servicios Solicitados
             </h2>
             <button
-              onClick={() => {
-                // setForm(EMPTY_FORM);
-                // setModalAgregar(true);
-                console.log("Modal agregar servicio");
-              }}
+              onClick={() => setModalAgregar(true)}
               className="bg-rc-green text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-rc-btn hover:scale-105 active:scale-95 transition-transform"
             >
               + Agregar Servicio
             </button>
           </div>
 
-          {/* Tabla Content */}
           <div className="bg-white rounded-b-[22px] overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[800px]">
               <thead>
@@ -161,16 +197,25 @@ export default function PublicServicePage() {
                 {loading ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="py-20 text-center text-rc-text-faint italic"
                     >
                       Cargando tus servicios...
                     </td>
                   </tr>
+                ) : error ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="py-20 text-center text-red-500"
+                    >
+                      Error: {error}
+                    </td>
+                  </tr>
                 ) : services.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={6}
                       className="py-20 text-center text-rc-text-faint"
                     >
                       No tienes servicios activos.
@@ -197,8 +242,7 @@ export default function PublicServicePage() {
                       <td className="px-4 py-4 text-center">
                         <div className="flex flex-col gap-1 text-[11px] justify-center italic">
                           <span className="flex items-center gap-1 text-gray-400">
-                            <PinIcon color="text-gray-400" />{" "}
-                            {s.destinationAddress}
+                            <PinIcon color="text-gray-400" /> {s.destinationAddress}
                           </span>
                         </div>
                       </td>
@@ -211,29 +255,25 @@ export default function PublicServicePage() {
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <EstadoPill estado={s.serviceState as ServiceState} />
+                        <EstadoPill estado={s.serviceState} />
                       </td>
-                      <td className="px-4 py-4 text-center">
-                        <div className="flex justify-end gap-2">
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
                           <button
-                            onClick={() => console.log("Botón editar")}
+                            title="Editar servicio"
                             className="p-2 bg-rc-navy text-white rounded-lg hover:bg-opacity-80 transition-all shadow-sm"
                           >
                             <EditIcon />
                           </button>
                           <button
                             onClick={() => setModalVer(s)}
+                            title="Ver detalles"
                             className="p-2 bg-rc-green text-white rounded-lg hover:bg-opacity-80 transition-all shadow-sm"
                           >
                             <EyeIcon />
                           </button>
                           <button
-                            onClick={() => {
-                              //setConfirmarBorrar(s.id)
-                              console.log(
-                                "Modal confirmación eliminar servicio",
-                              );
-                            }}
+                            title="Eliminar servicio"
                             className="p-2 bg-red-500 text-white rounded-lg hover:bg-opacity-80 transition-all shadow-sm"
                           >
                             <TrashIcon />
@@ -249,18 +289,16 @@ export default function PublicServicePage() {
         </div>
       </div>
 
-      {/* ── Modales ── */}
-      {/* {(modalAgregar || modalEditar) && (
+      {/* Modal Agregar Servicio */}
+      {modalAgregar && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-rc-fade-in">
           <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-rc-slide-up">
             <div className="bg-rc-navy p-5 flex justify-between items-center">
-              <h3 className="text-white font-bold text-lg">
-                {modalEditar ? "Editar Servicio" : "Nuevo Servicio"}
-              </h3>
+              <h3 className="text-white font-bold text-lg">Nuevo Servicio</h3>
               <button
                 onClick={() => {
                   setModalAgregar(false);
-                  setModalEditar(null);
+                  setErrores({});
                 }}
                 className="text-white/60 hover:text-white"
               >
@@ -268,47 +306,112 @@ export default function PublicServicePage() {
               </button>
             </div>
             <form onSubmit={guardarServicio} className="p-6 space-y-4">
-              <FormField
-                label="Descripción del servicio"
-                name="descripcion"
-                form={form}
-                setForm={setForm}
-                error={errores.descripcion}
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  label="Origen"
-                  name="origen"
-                  form={form}
-                  setForm={setForm}
-                  error={errores.origen}
-                />
-                <FormField
-                  label="Destino"
-                  name="destino"
-                  form={form}
-                  setForm={setForm}
-                  error={errores.destino}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  label={
-                    form.tipoPago === "TRUEQUE" ? "Detalle Trueque" : "Precio"
+              <div className="space-y-1">
+                <label className="block text-xs font-bold text-rc-text ml-2">
+                  Descripción del servicio
+                </label>
+                <input
+                  value={form.descripcion}
+                  onChange={(e) =>
+                    setForm({ ...form, descripcion: e.target.value })
                   }
-                  name="precio"
-                  form={form}
-                  setForm={setForm}
-                  error={errores.precio}
+                  className={`w-full p-3 bg-rc-green-muted rounded-full text-sm outline-none border-2 transition-all ${
+                    errores.descripcion
+                      ? "border-red-400"
+                      : "border-transparent focus:border-rc-green"
+                  }`}
+                  placeholder="Describe el servicio que necesitas"
                 />
-                <div>
-                  <label className="block text-xs font-bold text-rc-text mb-1 ml-2">
+                {errores.descripcion && (
+                  <p className="text-[10px] text-red-500 font-bold ml-3 italic">
+                    ⚠ {errores.descripcion}
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-rc-text ml-2">
+                    Origen
+                  </label>
+                  <input
+                    value={form.origen}
+                    onChange={(e) =>
+                      setForm({ ...form, origen: e.target.value })
+                    }
+                    className={`w-full p-3 bg-rc-green-muted rounded-full text-sm outline-none border-2 transition-all ${
+                      errores.origen
+                        ? "border-red-400"
+                        : "border-transparent focus:border-rc-green"
+                    }`}
+                    placeholder="Dirección de recogida"
+                  />
+                  {errores.origen && (
+                    <p className="text-[10px] text-red-500 font-bold ml-3 italic">
+                      ⚠ {errores.origen}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-rc-text ml-2">
+                    Destino
+                  </label>
+                  <input
+                    value={form.destino}
+                    onChange={(e) =>
+                      setForm({ ...form, destino: e.target.value })
+                    }
+                    className={`w-full p-3 bg-rc-green-muted rounded-full text-sm outline-none border-2 transition-all ${
+                      errores.destino
+                        ? "border-red-400"
+                        : "border-transparent focus:border-rc-green"
+                    }`}
+                    placeholder="Dirección de entrega"
+                  />
+                  {errores.destino && (
+                    <p className="text-[10px] text-red-500 font-bold ml-3 italic">
+                      ⚠ {errores.destino}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-rc-text ml-2">
+                    {form.tipoPago === "TRUEQUE" ? "Detalle Trueque" : "Precio"}
+                  </label>
+                  <input
+                    value={form.precio}
+                    onChange={(e) =>
+                      setForm({ ...form, precio: e.target.value })
+                    }
+                    className={`w-full p-3 bg-rc-green-muted rounded-full text-sm outline-none border-2 transition-all ${
+                      errores.precio
+                        ? "border-red-400"
+                        : "border-transparent focus:border-rc-green"
+                    }`}
+                    placeholder="Ingrese precio o detalles"
+                  />
+                  {errores.precio && (
+                    <p className="text-[10px] text-red-500 font-bold ml-3 italic">
+                      ⚠ {errores.precio}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-rc-text ml-2">
                     Tipo de Pago
                   </label>
                   <select
                     value={form.tipoPago}
                     onChange={(e) =>
-                      setForm({ ...form, tipoPago: e.target.value as any })
+                      setForm({
+                        ...form,
+                        tipoPago: e.target.value as "DINERO" | "TRUEQUE",
+                      })
                     }
                     className="w-full p-3 bg-rc-green-muted rounded-full text-sm outline-none border-2 border-transparent focus:border-rc-green transition-all"
                   >
@@ -317,28 +420,26 @@ export default function PublicServicePage() {
                   </select>
                 </div>
               </div>
+
               {errores.servidor && (
                 <p className="bg-red-50 text-red-600 p-3 rounded-xl text-xs font-medium border border-red-100">
                   {errores.servidor}
                 </p>
               )}
+
               <div className="flex gap-3 pt-4">
                 <button
                   type="submit"
                   disabled={enviando}
                   className="flex-1 bg-rc-green text-white py-3 rounded-full font-bold hover:opacity-90 disabled:opacity-50"
                 >
-                  {enviando
-                    ? "Guardando..."
-                    : modalEditar
-                      ? "Guardar Cambios"
-                      : "Publicar Servicio"}
+                  {enviando ? "Guardando..." : "Publicar Servicio"}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setModalAgregar(false);
-                    setModalEditar(null);
+                    setErrores({});
                   }}
                   className="flex-1 bg-rc-bg-alt text-rc-text py-3 rounded-full font-bold border border-rc-border-soft"
                 >
@@ -348,83 +449,80 @@ export default function PublicServicePage() {
             </form>
           </div>
         </div>
-      )} */}
+      )}
 
-      {/* Modal Éxito */}
-      {/* {exitoMsg && (
-        <div className="fixed inset-0 z- flex items-center justify-center p-4 bg-black/40 animate-rc-fade-in">
-          <div className="bg-white p-8 rounded-3xl max-w-xs w-full text-center shadow-rc-card animate-rc-slide-up">
-            <div className="w-16 h-16 bg-rc-green/10 text-rc-green rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
-              ✓
+      {/* Modal Ver Detalles */}
+      {modalVer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-rc-fade-in">
+          <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-rc-slide-up">
+            <div className="bg-rc-navy p-5 flex justify-between items-center">
+              <h3 className="text-white font-bold text-lg">Detalles del Servicio</h3>
+              <button
+                onClick={() => setModalVer(null)}
+                className="text-white/60 hover:text-white"
+              >
+                ✕
+              </button>
             </div>
-            <p className="font-bold text-rc-text mb-6">{exitoMsg}</p>
-            <button
-              onClick={() => setExitoMsg("")}
-              className="w-full bg-rc-navy text-white py-3 rounded-full font-bold"
-            >
-              Entendido
-            </button>
+            <div className="p-6 space-y-4">
+              <div>
+                <p className="text-xs font-bold text-rc-text-soft uppercase">
+                  Descripción
+                </p>
+                <p className="text-sm text-rc-text mt-1">{modalVer.serviceDescription}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-rc-text-soft uppercase">
+                    Origen
+                  </p>
+                  <p className="text-sm text-rc-text mt-1">{modalVer.originAddress}</p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-rc-text-soft uppercase">
+                    Destino
+                  </p>
+                  <p className="text-sm text-rc-text mt-1">{modalVer.destinationAddress}</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-rc-text-soft uppercase">
+                    Valor
+                  </p>
+                  <p className="text-sm font-bold text-rc-green mt-1">
+                    {modalVer.offeredValue}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-rc-text-soft uppercase">
+                    Tipo
+                  </p>
+                  <p className="text-sm text-rc-text mt-1">
+                    {modalVer.payment === "DINERO" ? "Monetario" : "Trueque"}
+                  </p>
+                </div>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-rc-text-soft uppercase">
+                  Estado
+                </p>
+                <div className="mt-1">
+                  <EstadoPill estado={modalVer.serviceState} />
+                </div>
+              </div>
+            </div>
+            <div className="bg-rc-bg-alt p-4">
+              <button
+                onClick={() => setModalVer(null)}
+                className="w-full bg-rc-navy text-white py-3 rounded-full font-bold hover:opacity-90"
+              >
+                Cerrar
+              </button>
+            </div>
           </div>
         </div>
-      )} */}
+      )}
     </div>
   );
 }
-
-// /* ── Componentes de Soporte ── */
-// function FormField({ label, name, form, setForm, error }: any) {
-//   return (
-//     <div className="space-y-1">
-//       <label className="block text-xs font-bold text-rc-text ml-2">
-//         {label}
-//       </label>
-//       <input
-//         value={form[name]}
-//         onChange={(e) => setForm({ ...form, [name]: e.target.value })}
-//         className={`w-full p-3 bg-rc-green-muted rounded-full text-sm outline-none border-2 transition-all ${error ? "border-red-400" : "border-transparent focus:border-rc-green"}`}
-//         placeholder={`Ingrese ${label.toLowerCase()}`}
-//       />
-//       {error && (
-//         <p className="text-[10px] text-red-500 font-bold ml-3 italic">
-//           ⚠ {error}
-//         </p>
-//       )}
-//     </div>
-//   );
-// }
-
-// Iconos simplificados
-const EditIcon = () => (
-  <svg
-    className="w-4 h-4"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2.5}
-  >
-    <path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-  </svg>
-);
-const EyeIcon = () => (
-  <svg
-    className="w-4 h-4"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2.5}
-  >
-    <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-    <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-  </svg>
-);
-const TrashIcon = () => (
-  <svg
-    className="w-4 h-4"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-    strokeWidth={2.5}
-  >
-    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-  </svg>
-);
