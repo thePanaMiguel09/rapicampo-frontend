@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "@core/api/axios.config";
+import { useGetAllServices } from "../hooks/useGetAllServices";
 import type { Servicio, ServiceState } from "../types/service.types";
+import { acceptService } from "../api/acceptService";
 
 const ESTADOS: Record<ServiceState, { label: string; class: string }> = {
   PUBLICADO: { label: "Pendiente", class: "bg-amber-100 text-amber-700" },
@@ -115,36 +116,23 @@ function ServiceCard({
 
 export default function AcceptServicePage() {
   const navigate = useNavigate();
-  const [servicios, setServicios] = useState<Servicio[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [modalDetalle, setModalDetalle] = useState<Servicio | null>(null);
+  const { services, loading, error, refetch } = useGetAllServices();
   const [procesando, setProcesando] = useState<string | null>(null);
+  const [modalDetalle, setModalDetalle] = useState<Servicio | null>(null);
 
-  async function fetchServicios() {
-    setLoading(true);
-    try {
-      const { data } = await api.get<{ data: Servicio[] }>("/services");
-      setServicios(
-        (data.data ?? []).filter((s) =>
-          ["PUBLICADO", "ACEPTADO"].includes(s.serviceState),
-        ),
-      );
-    } catch {
-      setServicios([]);
-    } finally {
-      setLoading(false);
-    }
-  }
+  // Filtrar solo servicios que no han sido aceptados aún
+  const serviciosDisponibles = services.filter((s) =>
+    ["PUBLICADO", "ACEPTADO"].includes(s.serviceState),
+  ) as Servicio[];
 
-  useEffect(() => {
-    fetchServicios();
-  }, []);
-
-  async function cambiarEstado(id: string, state: ServiceState) {
+  async function aceptarServicio(id: string) {
     setProcesando(id);
     try {
-      await api.put(`/services/${id}`, { serviceState: state });
-      await fetchServicios();
+      await acceptService(id);
+      // Recargar servicios después de aceptar
+      await refetch();
+    } catch (err) {
+      console.error("Error al aceptar servicio:", err);
     } finally {
       setProcesando(null);
     }
@@ -164,23 +152,47 @@ export default function AcceptServicePage() {
       </h2>
 
       {loading ? (
-        <p className="text-rc-text-soft">Cargando...</p>
+        <p className="text-rc-text-soft">Cargando servicios...</p>
+      ) : error ? (
+        <p className="text-red-500">{error}</p>
+      ) : serviciosDisponibles.length === 0 ? (
+        <p className="text-rc-text-soft">No hay servicios disponibles en este momento.</p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-6">
-          {servicios.map((s) => (
+          {serviciosDisponibles.map((s) => (
             <ServiceCard
               key={s.id}
               s={s}
               onDetalle={() => setModalDetalle(s)}
-              onAceptar={() => cambiarEstado(s.id, "ACEPTADO")}
-              onDesistir={() => cambiarEstado(s.id, "PUBLICADO")}
+              onAceptar={() => aceptarServicio(s.id)}
+              onDesistir={() => setModalDetalle(null)}
               loading={procesando === s.id}
             />
           ))}
         </div>
       )}
 
-      {/* (El modal puede seguir una lógica similar usando las mismas clases de Tailwind) */}
+      {modalDetalle && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-3xl p-6 max-w-lg w-full">
+            <h3 className="text-xl font-bold mb-4 text-rc-navy">Detalles del Servicio</h3>
+            <div className="space-y-3 mb-6 text-sm">
+              <p><strong>Solicitante:</strong> {modalDetalle.requester?.nombre}</p>
+              <p><strong>Descripción:</strong> {modalDetalle.serviceDescription}</p>
+              <p><strong>Origen:</strong> {modalDetalle.originAddress}</p>
+              <p><strong>Destino:</strong> {modalDetalle.destinationAddress}</p>
+              <p><strong>Valor:</strong> {modalDetalle.offeredValue}</p>
+              <p><strong>Tipo:</strong> {modalDetalle.payment === "DINERO" ? "Monetario" : "Trueque"}</p>
+            </div>
+            <button
+              onClick={() => setModalDetalle(null)}
+              className="w-full bg-rc-navy text-white py-2 rounded-full font-bold hover:opacity-90"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
