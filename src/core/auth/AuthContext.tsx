@@ -20,6 +20,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
+  function login(user: Usuario, token: string) {
+    localStorage.setItem("rc_token", token);
+    localStorage.setItem("rc_user", JSON.stringify(user));
+    setToken(token);
+    setUser(user);
+  }
 
   function logout() {
     localStorage.removeItem("rc_token");
@@ -29,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
       {!loading && children}
     </AuthContext.Provider>
   );
