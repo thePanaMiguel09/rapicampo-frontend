@@ -1,22 +1,17 @@
-export type PaymentType = 'DINERO' | 'TRUEQUE';
-export type ServiceState = 'PUBLICADO' | 'ACEPTADO' | 'EN_PROCESO' | 'COMPLETADO' | 'CANCELADO'
+export type ServiceState = 'PUBLICADO' | 'ACEPTADO' | 'EN_PROCESO' | 'COMPLETADO' | 'CANCELADO';
 
-export interface Service {
+export interface Usuario {
     id: string;
+    nombre: string;
+}
+
+export interface Servicio {
+    id: string;
+    requester: Usuario;
     serviceDescription: string;
     originAddress: string;
     destinationAddress: string;
-    serviceState: ServiceState;
-    payment: PaymentType;
     offeredValue: string;
-    exchangeDetail: string | null;
-    postedDate: string | null;
-    requester?: {
-        id: string;
-        nombre: string;
-        telefono: string;
-        rol: string;
-    };
+    payment: 'DINERO' | 'TRUEQUE';
+    serviceState: ServiceState;
 }
-
-export type CreateServicePayload = Omit<Service, 'id' | 'serviceState' | 'postedDate' | 'requester'>
