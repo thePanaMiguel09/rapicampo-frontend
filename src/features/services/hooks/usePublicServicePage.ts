@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Service, CreateServiceFormValues } from "../schemas/service.schema";
 import { useUserServices } from "./useUserServices";
 import { useServiceMutations } from "./useServiceMutations";
@@ -29,11 +29,17 @@ interface UsePublicServicePageResult {
 }
 
 export function usePublicServicePage(): UsePublicServicePageResult {
-    const { user } = useAuth();
+    const { user, token } = useAuth();
 
     const { services, loading, error, refetch } = useUserServices(
-        user?.id ?? null,
+        user?.userId ?? null,
     );
+
+    useEffect(() => {
+        console.log(user);
+        console.log(token);
+    }, [])
+
     const mutation = useServiceMutations();
     const [modal, setModal] = useState<ModalState>({ type: "none" });
 

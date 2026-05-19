@@ -1,5 +1,5 @@
 export interface Usuario {
-    id: string;
+    userId: string;
     nombre: string;
     telefono: string;
     rol: 'USUARIO' | 'MODERADOR' | 'ADMIN';
