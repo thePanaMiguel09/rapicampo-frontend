@@ -1,4 +1,4 @@
-import { Service } from "../interfaces/service";
+import { Service } from "../schemas/service.schema";
 import { ServiceState } from "../types/service.types";
 import { EstadoPill } from "./EstadoPill";
 import { PinIcon } from "./icons/PinIcon";
@@ -42,12 +42,12 @@ export const ServiceRow = ({
       </td>
       <td className="px-4 py-4 text-center">
         <p className="text-sm font-black text-rc-text">
-          {service.payment === "CASH"
+          {service.payment === "DINERO"
             ? `$${Number(service.offeredValue).toLocaleString()}`
             : service.offeredValue}
         </p>
         <span className="text-[10px] text-rc-text-faint uppercase font-bold">
-          {service.payment === "CASH" ? "Efectivo" : "Trueque"}
+          {service.payment === "DINERO" ? "Efectivo" : "Trueque"}
         </span>
       </td>
       <td className="px-6 py-4">

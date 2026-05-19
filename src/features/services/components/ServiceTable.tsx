@@ -1,4 +1,4 @@
-import { Service } from "../interfaces/service";
+import { Service } from "../schemas/service.schema";
 import { ServiceRow } from "./ServiceRow";
 
 interface ServiceTableProps {

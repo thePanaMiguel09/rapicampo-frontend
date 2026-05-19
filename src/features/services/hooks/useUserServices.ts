@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
-import { Service } from "../interfaces/service";
-import { getUserServices } from "../api/getUserServices";
-import { ServiceState } from "../types/service.types";
+import { useState, useEffect, useCallback } from "react";
+import { Service, ServiceState } from '../schemas/service.schema';
+import { getUserServices } from "../api/services.api";
 
 interface UseUserServicesResult {
     services: Service[];
@@ -10,38 +9,33 @@ interface UseUserServicesResult {
     refetch: () => Promise<void>;
 }
 
-export const useUserServices = (
-    userId: string,
-    state?: ServiceState
-): UseUserServicesResult => {
+export function useUserServices(
+    userId: string | null,
+    state?: ServiceState,
+): UseUserServicesResult {
     const [services, setServices] = useState<Service[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchServices = async () => {
+    const fetchServices = useCallback(async () => {
+        if (!userId) return;
+        setLoading(true);
+        setError(null);
         try {
-            setLoading(true);
-            setError(null);
             const data = await getUserServices(userId, state);
             setServices(data);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Error desconocido');
+            const msg = err instanceof Error ? err.message : 'Error desconocido';
+            setError(msg);
             setServices([]);
         } finally {
             setLoading(false);
         }
-    };
-
-    useEffect(() => {
-        if (userId) {
-            fetchServices();
-        }
     }, [userId, state]);
 
-    return {
-        services,
-        loading,
-        error,
-        refetch: fetchServices
-    };
-};
+    useEffect(() => {
+        fetchServices();
+    }, [fetchServices]);
+
+    return { services, loading, error, refetch: fetchServices };
+}

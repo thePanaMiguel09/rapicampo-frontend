@@ -9,8 +9,8 @@ export default function AppRouter() {
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="/mis-servicios" element={<PublicServicePage />} />
-        <Route path="/aceptar-servicio" element={<AcceptServicePage />} />
+        <Route path="mis-servicios" element={<PublicServicePage />} />
+        <Route path="aceptar-servicio" element={<AcceptServicePage />} />
       </Route>
     </Routes>
   );

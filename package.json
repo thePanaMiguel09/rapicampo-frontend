@@ -8,12 +8,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@hookform/resolvers": "^5.2.2",
     "@ionic/react": "^8.8.7",
     "axios": "^1.7.2",
     "jwt-decode": "^4.0.0",
     "leaflet": "^1.9.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-hook-form": "^7.76.0",
     "react-router-dom": "^7.0.0",
     "socket.io-client": "^4.7.5",
     "zod": "^4.4.3"

@@ -1,24 +1,28 @@
-import { IonIcon } from "@ionic/react";
-import { Service } from "../interfaces/service";
-import { EstadoPill } from "./EstadoPill";
-import { ServiceState } from "../types/service.types";
+import { Service } from '../schemas/service.schema';
+import { EstadoPill } from './EstadoPill';
+import { ServiceState } from '../schemas/service.schema';
 
 interface ServiceModalViewProps {
-    service: Service;
-    onClose: () => void;
+  service: Service;
+  onClose: () => void;
 }
 
 export const ServiceModalView = ({ service, onClose }: ServiceModalViewProps) => {
+  const formatDate = (d: Date | null) =>
+    d ? new Date(d).toLocaleDateString('es-CO') : '—';
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-rc-fade-in">
       <div className="bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl animate-rc-slide-up">
         <div className="bg-rc-navy p-5 flex justify-between items-center">
           <h3 className="text-white font-bold text-lg">Detalles del Servicio</h3>
           <button
+            type="button"
             onClick={onClose}
-            className="text-white/60 hover:text-white text-2xl"
+            className="text-white/60 hover:text-white text-2xl leading-none"
+            aria-label="Cerrar"
           >
-            <IonIcon  name="close-outline" size="32px"/>
+            ✕
           </button>
         </div>
 
@@ -43,17 +47,17 @@ export const ServiceModalView = ({ service, onClose }: ServiceModalViewProps) =>
             <div>
               <label className="text-xs font-bold text-rc-text-soft">Tipo de Pago</label>
               <p className="text-sm text-rc-text mt-1">
-                {service.payment === "DINERO" ? "Efectivo" : "Trueque"}
+                {service.payment === 'DINERO' ? 'Efectivo' : 'Trueque'}
               </p>
             </div>
             <div>
               <label className="text-xs font-bold text-rc-text-soft">
-                {service.payment === "DINERO" ? "Valor" : "Detalle"}
+                {service.payment === 'DINERO' ? 'Valor' : 'Detalle'}
               </label>
               <p className="text-sm text-rc-text mt-1">
-                {service.payment === "DINERO"
-                  ? `$${Number(service.offeredValue).toLocaleString()}`
-                  : service.exchangeDetail || "N/A"}
+                {service.payment === 'DINERO'
+                  ? `$${Number(service.offeredValue).toLocaleString('es-CO')}`
+                  : service.exchangeDetail ?? '—'}
               </p>
             </div>
           </div>
@@ -67,18 +71,19 @@ export const ServiceModalView = ({ service, onClose }: ServiceModalViewProps) =>
 
           <div className="grid grid-cols-2 gap-4 text-xs text-rc-text-soft">
             <div>
-              <span className="font-bold">Publicado:</span>{" "}
-              {new Date(service.postedDate).toLocaleDateString("es-CO")}
+              <span className="font-bold">Publicado:</span>{' '}
+              {formatDate(service.postedDate)}
             </div>
             {service.updatedDate && (
               <div>
-                <span className="font-bold">Actualizado:</span>{" "}
-                {new Date(service.updatedDate).toLocaleDateString("es-CO")}
+                <span className="font-bold">Actualizado:</span>{' '}
+                {formatDate(service.updatedDate)}
               </div>
             )}
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="w-full bg-rc-navy text-white py-3 rounded-full font-bold hover:opacity-90 transition-opacity"
           >
