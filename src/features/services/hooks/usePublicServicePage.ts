@@ -1,16 +1,16 @@
-import { useState, useCallback } from 'react';
-import { Service, CreateServiceFormValues } from '../schemas/service.schema';
-import { useUserServices } from './useUserServices';
-import { useServiceMutations } from './useServiceMutations';
-import { useAuth } from '@core/auth/useAuth';
+import { useState, useCallback } from "react";
+import { Service, CreateServiceFormValues } from "../schemas/service.schema";
+import { useUserServices } from "./useUserServices";
+import { useServiceMutations } from "./useServiceMutations";
+import { useAuth } from "@core/auth/useAuth";
 
 export type ModalState =
-    | { type: 'none' }
-    | { type: 'create' }
-    | { type: 'edit'; service: Service }
-    | { type: 'view'; service: Service }
-    | { type: 'delete'; serviceId: string }
-    | { type: 'success'; message: string };
+    | { type: "none" }
+    | { type: "create" }
+    | { type: "edit"; service: Service }
+    | { type: "view"; service: Service }
+    | { type: "delete"; serviceId: string }
+    | { type: "success"; message: string };
 
 interface UsePublicServicePageResult {
     services: Service[];
@@ -30,19 +30,25 @@ interface UsePublicServicePageResult {
 
 export function usePublicServicePage(): UsePublicServicePageResult {
     const { user } = useAuth();
+
     const { services, loading, error, refetch } = useUserServices(
         user?.id ?? null,
-        'PUBLICADO',
     );
     const mutation = useServiceMutations();
-    const [modal, setModal] = useState<ModalState>({ type: 'none' });
+    const [modal, setModal] = useState<ModalState>({ type: "none" });
 
-    const closeModal = useCallback(() => setModal({ type: 'none' }), []);
-    const openCreate = useCallback(() => setModal({ type: 'create' }), []);
-    const openEdit = useCallback((service: Service) => setModal({ type: 'edit', service }), []);
-    const openView = useCallback((service: Service) => setModal({ type: 'view', service }), []);
+    const closeModal = useCallback(() => setModal({ type: "none" }), []);
+    const openCreate = useCallback(() => setModal({ type: "create" }), []);
+    const openEdit = useCallback(
+        (service: Service) => setModal({ type: "edit", service }),
+        [],
+    );
+    const openView = useCallback(
+        (service: Service) => setModal({ type: "view", service }),
+        [],
+    );
     const openDelete = useCallback(
-        (serviceId: string) => setModal({ type: 'delete', serviceId }),
+        (serviceId: string) => setModal({ type: "delete", serviceId }),
         [],
     );
 
@@ -50,28 +56,27 @@ export function usePublicServicePage(): UsePublicServicePageResult {
         async (data: CreateServiceFormValues) => {
             await mutation.create(data);
             await refetch();
-            setModal({ type: 'success', message: '¡Servicio publicado exitosamente!' });
+            setModal({ type: "success", message: "¡Servicio publicado exitosamente!" });
         },
         [mutation, refetch],
     );
 
     const handleUpdate = useCallback(
         async (data: CreateServiceFormValues) => {
-            if (modal.type !== 'edit') return;
+            if (modal.type !== "edit") return;
             await mutation.update(modal.service.id, data);
             await refetch();
-            setModal({ type: 'success', message: '¡Servicio actualizado exitosamente!' });
+            setModal({ type: "success", message: "¡Servicio actualizado exitosamente!" });
         },
         [modal, mutation, refetch],
     );
 
     const handleDelete = useCallback(async () => {
-        if (modal.type !== 'delete') return;
-        // El backend no expone DELETE todavía; actualizamos el estado a CANCELADO
-        await mutation.update(modal.serviceId ?? (modal as { serviceId: string }).serviceId, {});
+        if (modal.type !== "delete") return;
+        await mutation.remove(modal.serviceId);
         await refetch();
-        closeModal();
-    }, [modal, mutation, refetch, closeModal]);
+        setModal({ type: "none" });
+    }, [modal, mutation, refetch]);
 
     return {
         services,

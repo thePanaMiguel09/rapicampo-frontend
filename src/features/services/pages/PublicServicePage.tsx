@@ -5,6 +5,7 @@ import { ServiceModalView } from "../components/ServiceModalView";
 import { ConfirmDeleteModal } from "../components/ConfirmDeleteModal";
 import { Successmodal } from "../components/SuccessModal";
 import { ServiceTable } from "../components/ServiceTable";
+import { NotificationBanner } from "../components/NotificationBanner";
 import { Service } from "../schemas/service.schema";
 
 export default function PublicServicePage() {
@@ -27,6 +28,9 @@ export default function PublicServicePage() {
 
   return (
     <div className="min-h-screen bg-rc-bg p-6 lg:p-10 animate-rc-fade-in">
+      {/* Notificaciones en tiempo real */}
+      <NotificationBanner />
+
       {/* Navegación */}
       <button
         onClick={() => navigate("/")}
@@ -39,9 +43,16 @@ export default function PublicServicePage() {
         <div className="bg-rc-navy rounded-3xl overflow-hidden shadow-rc-card">
           {/* Header */}
           <div className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <h2 className="text-xl font-bold text-white">
-              Mis Servicios Solicitados
-            </h2>
+            <div>
+              <h2 className="text-xl font-bold text-white">
+                Mis Servicios Solicitados
+              </h2>
+              {services.length > 0 && (
+                <p className="text-white/50 text-xs mt-0.5">
+                  {services.length} servicio{services.length !== 1 ? "s" : ""}
+                </p>
+              )}
+            </div>
             <button
               onClick={openCreate}
               className="bg-rc-green text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-rc-btn hover:scale-105 active:scale-95 transition-transform"

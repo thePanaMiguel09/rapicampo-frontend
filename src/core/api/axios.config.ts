@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse } from './api.types';
+import { ApiError } from './api.error';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -24,15 +25,18 @@ api.interceptors.response.use(
       window.dispatchEvent(new CustomEvent('rc:unauthorized'));
     }
 
-    const message =
-      error.response?.data?.error ??
-      (error.response?.data?.errors
-        ? JSON.stringify(error.response.data.errors)
-        : null) ??
-      error.message ??
-      'Error de conexión';
+    const responseData = error.response?.data;
 
-    return Promise.reject(new Error(message));
+    const message =
+      responseData?.error ??
+      error.message ??
+      'Error de conexión con el servidor';
+
+    const fieldErrors: Record<string, string[]> = responseData?.errors ?? {};
+
+    const statusCode = error.response?.status ?? 0;
+
+    return Promise.reject(new ApiError(message, fieldErrors, statusCode));
   },
 );
 
