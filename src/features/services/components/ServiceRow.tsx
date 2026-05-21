@@ -57,21 +57,21 @@ export const ServiceRow = ({
         <div className="flex justify-end gap-2">
           <button
             onClick={() => onEdit(service)}
-            className="p-2 bg-rc-navy text-white rounded-lg hover:bg-opacity-80 transition-all shadow-sm"
+            className="p-2 bg-rc-navy text-white rounded-lg hover:bg-opacity-80 hover:cursor-pointer transition-all shadow-sm"
             title="Editar"
           >
             <EditIcon />
           </button>
           <button
             onClick={() => onView(service)}
-            className="p-2 bg-rc-green text-white rounded-lg hover:bg-opacity-80 transition-all shadow-sm"
+            className="p-2 bg-rc-green text-white rounded-lg hover:bg-opacity-80 hover:cursor-pointer transition-all shadow-sm"
             title="Ver detalles"
           >
             <EyeIcon />
           </button>
           <button
             onClick={() => onDelete(service.id)}
-            className="p-2 bg-red-500 text-white rounded-lg hover:bg-opacity-80 transition-all shadow-sm"
+            className="p-2 bg-red-500 text-white rounded-lg hover:bg-opacity-80 hover:cursor-pointer transition-all shadow-sm"
             title="Eliminar"
           >
             <TrashIcon />

@@ -55,7 +55,7 @@ export default function PublicServicePage() {
             </div>
             <button
               onClick={openCreate}
-              className="bg-rc-green text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-rc-btn hover:scale-105 active:scale-95 transition-transform"
+              className="bg-rc-green text-white px-6 py-2.5 rounded-full font-bold text-sm shadow-rc-btn hover:scale-105 active:scale-95 hover:cursor-pointer transition-transform"
             >
               + Agregar Servicio
             </button>

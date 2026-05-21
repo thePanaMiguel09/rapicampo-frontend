@@ -1,4 +1,0 @@
-export const APP_NAME = 'Rapicampo'
-export const API_URL = import.meta.env.VITE_API_URL || '/api'
-export const AUTH_URL = import.meta.env.VITE_AUTH_URL || 'http://localhost:3000'
-export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || ''

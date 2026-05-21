@@ -36,9 +36,8 @@ export function usePublicServicePage(): UsePublicServicePageResult {
     );
 
     useEffect(() => {
-        console.log(user);
-        console.log(token);
-    }, [])
+        console.log("Cambio de Auth Detectado -> User:", user, "Token:", token);
+    }, [user, token]);
 
     const mutation = useServiceMutations();
     const [modal, setModal] = useState<ModalState>({ type: "none" });

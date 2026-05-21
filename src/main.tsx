@@ -9,7 +9,9 @@ import "./styles/tailwind.css";
 function SocketBootstrap({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("rc_token");
   const rawUser = localStorage.getItem("rc_user");
-  const userId = rawUser ? (JSON.parse(rawUser) as { id: string }).id : null;
+  const userId = rawUser
+    ? (JSON.parse(rawUser) as { userId: string }).userId
+    : null;
 
   return (
     <SocketProvider userId={userId} token={token}>

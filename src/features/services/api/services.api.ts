@@ -119,3 +119,9 @@ export async function cancelService(serviceId: string): Promise<Service> {
         api.post(`/services/${serviceId}/cancel`),
     );
 }
+
+export async function getUserAcceptedServices(userId: string): Promise<Service[]> {
+    return parseResponse(
+        z.array(ServiceSchema), api.get(`/users/${userId}/accepted-services`)
+    )
+}

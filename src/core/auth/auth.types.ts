@@ -1,8 +1,8 @@
 export interface Usuario {
     userId: string;
     nombre: string;
-    telefono: string;
-    rol: 'USUARIO' | 'MODERADOR' | 'ADMIN';
+    telefono?: string;
+    rol: 'USUARIO' | 'MODERADOR' | 'ADMIN' | 'usuario' | 'moderador' | 'admin';
 }
 
 export interface AuthState {

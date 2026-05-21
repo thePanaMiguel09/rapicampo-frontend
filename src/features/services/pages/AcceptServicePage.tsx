@@ -159,7 +159,7 @@ export default function AcceptServicePage() {
 
       <button
         onClick={() => navigate("/")}
-        className="flex items-center gap-1 font-semibold text-rc-text mb-4 hover:opacity-80 transition-opacity"
+        className="flex items-center gap-1 font-semibold text-rc-text mb-4 hover:opacity-80 hover:cursor-pointer transition-opacity"
       >
         ← Volver
       </button>

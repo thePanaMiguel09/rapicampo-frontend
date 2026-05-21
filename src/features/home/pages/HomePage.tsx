@@ -8,7 +8,7 @@ import Blob from "../components/Blob";
 export default function HomePage() {
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center  overflow-hidden">
       <Blob className="w-50 h-50 top-2 left-2" />
       <Blob className="w-25 h-25 top-55 left-8" />
 
