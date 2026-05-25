@@ -4,17 +4,17 @@ import { IonIcon } from "@ionic/react";
 import { notificationsOutline } from "ionicons/icons";
 
 import Sidebar from "@shared/components/Sidebar";
-import { useAuth } from "@core/auth/useAuth";
 import { useNotifications } from "@features/services/hooks/useNotifications";
 import { NotificationBanner } from "@features/services/components/NotificationBanner";
+import { NotificationPanel } from "@features/services/components/NotificationPanel";
 
 export default function MainLayout() {
-  const { user } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
 
-  const { unreadCount, clearAll } = useNotifications(user?.userId ?? null);
+  const { unreadCount } = useNotifications();
 
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+  const toggleSidebar = () => setIsSidebarOpen((v) => !v);
   const closeSidebar = () => setIsSidebarOpen(false);
 
   return (
@@ -43,9 +43,9 @@ export default function MainLayout() {
         </button>
 
         <button
-          onClick={clearAll}
+          onClick={() => setIsNotificationPanelOpen(true)}
           className="w-[44px] h-[44px] flex justify-center items-center rounded-lg hover:bg-rc-green-muted focus:outline-none relative"
-          aria-label="Notificaciones"
+          aria-label="Ver notificaciones"
         >
           <IonIcon
             icon={notificationsOutline}
@@ -67,6 +67,11 @@ export default function MainLayout() {
       </header>
 
       <Sidebar closeSidebar={closeSidebar} isSidebarOpen={isSidebarOpen} />
+
+      <NotificationPanel
+        isOpen={isNotificationPanelOpen}
+        onClose={() => setIsNotificationPanelOpen(false)}
+      />
 
       <main className="flex-1 p-4 md:p-6 w-full max-w-7xl mx-auto base-transition">
         <Outlet />

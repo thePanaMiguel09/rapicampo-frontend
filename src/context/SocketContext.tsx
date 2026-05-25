@@ -18,6 +18,7 @@ interface SocketContextValue {
   subscribe: (event: string, handler: (data: unknown) => void) => () => void;
   notifications: WsNotification[];
   clearNotifications: () => void;
+  dismissNotification: (id: string) => void;
 }
 
 const SocketContext = createContext<SocketContextValue | null>(null);
@@ -109,9 +110,15 @@ export function SocketProvider({
 
   const clearNotifications = useCallback(() => setNotifications([]), []);
 
+  const dismissNotification = useCallback(
+    (id: string) =>
+      setNotifications((prev) => prev.filter((n) => n.id !== id)),
+    [],
+  );
+
   return (
     <SocketContext.Provider
-      value={{ connected, subscribe, notifications, clearNotifications }}
+      value={{ connected, subscribe, notifications, clearNotifications, dismissNotification }}
     >
       {children}
     </SocketContext.Provider>

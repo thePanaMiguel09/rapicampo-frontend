@@ -17,6 +17,7 @@ export const PaymentTypeSchema = z.enum(['DINERO', 'TRUEQUE']);
 export const ServiceSchema = z.object({
     id: z.string(),
     requesterUserId: z.string(),
+    acceptorUserId: z.string().nullable().optional(),
     serviceDescription: z.string(),
     originAddress: z.string(),
     destinationAddress: z.string(),
@@ -83,6 +84,7 @@ export const WsNotificationSchema = z.object({
         'SERVICE_IN_PROGRESS',
     ]),
     title: z.string(),
+    message: z.string(),
     serviceId: z.string(),
     createdAt: z.string().transform((v) => new Date(v)),
 });

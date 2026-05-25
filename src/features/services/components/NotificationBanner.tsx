@@ -1,44 +1,22 @@
+import { useEffect } from "react";
 import { useNotifications } from "../hooks/useNotifications";
+import { NOTIFICATION_TYPE_CONFIG } from "../constants/notificationTypes";
 import { WsNotification } from "../schemas/service.schema";
 
-const TYPE_CONFIG: Record<
-  WsNotification["type"],
-  { icon: string; bg: string; border: string; textColor: string }
-> = {
-  SERVICE_ACCEPTED: {
-    icon: "✅",
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    textColor: "text-emerald-800",
-  },
-  SERVICE_COMPLETED: {
-    icon: "🎉",
-    bg: "bg-blue-50",
-    border: "border-blue-200",
-    textColor: "text-blue-800",
-  },
-  SERVICE_CANCELLED: {
-    icon: "❌",
-    bg: "bg-red-50",
-    border: "border-red-200",
-    textColor: "text-red-800",
-  },
-  SERVICE_IN_PROGRESS: {
-    icon: "🔄",
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    textColor: "text-amber-800",
-  },
-};
-
-// ─── Componente de item individual ───────────────────────────────────────────
+const AUTO_DISMISS_MS = 5_000;
 
 interface NotificationItemProps {
   notification: WsNotification;
+  onDismiss: (id: string) => void;
 }
 
-function NotificationItem({ notification }: NotificationItemProps) {
-  const config = TYPE_CONFIG[notification.type];
+function NotificationItem({ notification, onDismiss }: NotificationItemProps) {
+  const config = NOTIFICATION_TYPE_CONFIG[notification.type];
+
+  useEffect(() => {
+    const timer = setTimeout(() => onDismiss(notification.id), AUTO_DISMISS_MS);
+    return () => clearTimeout(timer);
+  }, [notification.id, onDismiss]);
 
   return (
     <div
@@ -55,7 +33,10 @@ function NotificationItem({ notification }: NotificationItemProps) {
         <p className={`font-bold text-sm leading-tight ${config.textColor}`}>
           {notification.title}
         </p>
-        <p className="text-xs text-rc-text-faint mt-0.5 truncate">
+        <p className="text-xs text-rc-text-soft mt-0.5 leading-snug">
+          {notification.message}
+        </p>
+        <p className="text-xs text-rc-text-faint mt-0.5">
           Hace{" "}
           {Math.max(
             1,
@@ -71,7 +52,7 @@ function NotificationItem({ notification }: NotificationItemProps) {
 }
 
 export function NotificationBanner() {
-  const { notifications, unreadCount, clearAll } = useNotifications();
+  const { notifications, unreadCount, clearAll, dismiss } = useNotifications();
 
   if (notifications.length === 0) return null;
 
@@ -81,7 +62,6 @@ export function NotificationBanner() {
       aria-label="Notificaciones"
       className="fixed top-4 right-4 z-50 w-80 space-y-2"
     >
-      {/* Cabecera */}
       <div className="flex items-center justify-between px-1">
         <span className="text-xs font-bold text-rc-text-soft">
           {unreadCount} notificación{unreadCount !== 1 ? "es" : ""} nueva
@@ -95,9 +75,8 @@ export function NotificationBanner() {
         </button>
       </div>
 
-      {/* Máximo 5 notificaciones visibles */}
       {notifications.slice(0, 5).map((n) => (
-        <NotificationItem key={n.id} notification={n} />
+        <NotificationItem key={n.id} notification={n} onDismiss={dismiss} />
       ))}
     </div>
   );

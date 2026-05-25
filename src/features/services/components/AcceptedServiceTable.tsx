@@ -4,11 +4,17 @@ import AcceptedServiceRow from "./AcceptedServiceRow";
 interface AcceptedServiceTableProps {
   loading: boolean;
   services: Service[];
+  onView: (service: Service) => void;
+  onComplete: (serviceId: string) => void;
+  onCancel: (serviceId: string) => void;
 }
 
 export default function AcceptedServiceTable({
   loading,
   services,
+  onView,
+  onComplete,
+  onCancel,
 }: AcceptedServiceTableProps) {
   return (
     <div className="bg-white rounded-b-[22px] overflow-x-auto">
@@ -36,17 +42,20 @@ export default function AcceptedServiceTable({
           ) : services.length === 0 ? (
             <tr>
               <td colSpan={6} className="py-20 text-center text-rc-text-faint">
-                No tienes servicios activos.
+                No tienes servicios aceptados.
               </td>
             </tr>
           ) : (
             services.map((service) => (
-                <AcceptedServiceRow 
-                    service={service}
-                    onView={() => service}    
-                />
+              <AcceptedServiceRow
+                key={service.id}
+                service={service}
+                onView={onView}
+                onComplete={onComplete}
+                onCancel={onCancel}
+              />
             ))
-            )}
+          )}
         </tbody>
       </table>
     </div>

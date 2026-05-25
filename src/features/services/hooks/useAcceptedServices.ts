@@ -7,6 +7,7 @@ interface UseAcceptedServicesResult {
     services: Service[];
     loading: boolean;
     error: string | null;
+    refetch: () => Promise<void>;
 }
 
 export function useAcceptedServices(): UseAcceptedServicesResult {
@@ -15,29 +16,29 @@ export function useAcceptedServices(): UseAcceptedServicesResult {
     const [loading, setIsLoading] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchAcceptedSerives = useCallback(async () => {
+    const fetchAcceptedServices = useCallback(async () => {
+        if (!user?.userId) return;
         setIsLoading(true);
         setError(null);
         try {
-            const data = await getUserAcceptedServices(user?.userId!);
+            const data = await getUserAcceptedServices(user.userId);
             setServices(data);
-            setIsLoading(false);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Error desconocido");
             setServices([]);
         } finally {
-            setIsLoading(false)
+            setIsLoading(false);
         }
-    }, []);
-
+    }, [user?.userId]);
 
     useEffect(() => {
-        fetchAcceptedSerives()
-    }, [fetchAcceptedSerives])
+        fetchAcceptedServices();
+    }, [fetchAcceptedServices]);
 
     return {
         services,
         loading,
-        error
-    }
+        error,
+        refetch: fetchAcceptedServices,
+    };
 }
