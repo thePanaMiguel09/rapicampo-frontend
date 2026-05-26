@@ -45,7 +45,9 @@ export function SocketProvider({
   useEffect(() => {
     if (!token || !userId) return;
 
-    const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || "";
+    const SOCKET_URL =
+      import.meta.env.VITE_SOCKET_URL ||
+      "https://rapicampo-backend.onrender.com";
 
     const socket = io(SOCKET_URL, {
       reconnection: true,
@@ -111,14 +113,19 @@ export function SocketProvider({
   const clearNotifications = useCallback(() => setNotifications([]), []);
 
   const dismissNotification = useCallback(
-    (id: string) =>
-      setNotifications((prev) => prev.filter((n) => n.id !== id)),
+    (id: string) => setNotifications((prev) => prev.filter((n) => n.id !== id)),
     [],
   );
 
   return (
     <SocketContext.Provider
-      value={{ connected, subscribe, notifications, clearNotifications, dismissNotification }}
+      value={{
+        connected,
+        subscribe,
+        notifications,
+        clearNotifications,
+        dismissNotification,
+      }}
     >
       {children}
     </SocketContext.Provider>
