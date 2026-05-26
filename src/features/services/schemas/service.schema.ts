@@ -78,10 +78,12 @@ export type CreateServiceFormValues = z.infer<typeof createServiceSchema>;
 export const WsNotificationSchema = z.object({
     id: z.string(),
     type: z.enum([
-        'SERVICE_ACCEPTED',
-        'SERVICE_COMPLETED',
-        'SERVICE_CANCELLED',
-        'SERVICE_IN_PROGRESS',
+        'NUEVA_ACEPTACION',
+        'SERVICIO_ACEPTADO',
+        'SERVICIO_EN_PROCESO',
+        'SERVICIO_COMPLETADO',
+        'SERVICIO_CANCELADO',
+        'SISTEMA',
     ]),
     title: z.string(),
     message: z.string(),

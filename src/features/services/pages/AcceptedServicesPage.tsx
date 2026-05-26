@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import { IonIcon } from "@ionic/react";
 import { useAcceptedServicePage } from "../hooks/useAcceptedServicePage";
 import AcceptedServiceTable from "../components/AcceptedServiceTable";
 import { ServiceModalView } from "../components/ServiceModalView";

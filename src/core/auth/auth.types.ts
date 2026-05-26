@@ -1,8 +1,10 @@
 export interface Usuario {
     userId: string;
+    email: string;
     nombre: string;
-    telefono?: string;
-    rol: 'USUARIO' | 'MODERADOR' | 'ADMIN' | 'usuario' | 'moderador' | 'admin';
+    apellido: string;
+    telefono: string | null;
+    rol: 'USUARIO' | 'ADMIN';
 }
 
 export interface AuthState {
@@ -12,6 +14,6 @@ export interface AuthState {
 }
 
 export interface AuthContextValue extends AuthState {
-    login: (user: Usuario, token: string) => void;
+    login: (user: Usuario, accessToken: string, refreshToken: string) => void;
     logout: () => void;
 }
